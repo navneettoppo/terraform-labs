@@ -1,0 +1,19 @@
+# Intentionally-broken endpoint example for the diagnosis exercise.
+# Rename this file to provider.tf (after backing up the real one) to
+# reproduce the seeded error, then diagnose and fix it using
+# `tflocal plan` / `TF_LOG=DEBUG tflocal apply`.
+#
+# Bug: wrong port (4567 instead of 4566) -> connection refused.
+
+provider "aws" {
+  access_key                  = "test"
+  secret_key                  = "test"
+  region                      = "us-east-1"
+  s3_use_path_style           = true
+  skip_credentials_validation = true
+  skip_metadata_api_check     = true
+
+  endpoints {
+    s3 = "http://localhost:4567"
+  }
+}
