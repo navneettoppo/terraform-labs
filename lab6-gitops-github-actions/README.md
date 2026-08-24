@@ -139,22 +139,96 @@ tflocal apply -var-file=dev.tfvars -auto-approve
 tflocal output
 ```
 
-## Wire up the GitHub Actions pipeline
+## Step-by-Step Guide: Wire up the GitHub Actions pipeline
 
-1. **Push this repo to GitHub.** The workflow only triggers on changes under
-   `lab6-gitops-github-actions/**`, so unrelated commits won't run it.
-2. **Open a PR** that edits `dev.tfvars` (e.g. change `bucket_name` to
-   `ls-tf-gitops-006-v2`). Watch the Actions tab — the `plan` job starts
-   LocalStack, runs `tflocal plan`, and posts a comment on your PR with the
-   diff.
-3. **Review the PR comment** — this is the human-review gate GitOps is built
-   around. Confirm the diff only shows the expected rename/change.
-4. **Merge the PR.** The `apply` job runs against a fresh LocalStack
-   container in Actions and provisions the resources for real (inside that
-   ephemeral container).
-5. **(Optional) Add branch protection** requiring the `plan` job to pass
-   before merging, and/or a required reviewer on the `gitops-demo`
-   environment before `apply` runs.
+Follow these steps in order. By the end, every PR will show a `plan`
+comment automatically, and infrastructure will only be provisioned
+(`apply`) once a human has approved the change.
+
+### Step 1 — Push this repo to GitHub
+```bash
+git add lab6-gitops-github-actions
+git commit -m "Add lab6 GitOps workflow"
+git push origin main
+```
+The workflow only triggers on changes under `lab6-gitops-github-actions/**`,
+so unrelated commits elsewhere in the repo won't run it.
+
+### Step 2 — Allow the workflow to comment on PRs
+GitHub's default `GITHUB_TOKEN` permissions can be read-only depending on
+your org/repo settings.
+1. Go to **Settings → Actions → General** on the repo.
+2. Under **Workflow permissions**, select **Read and write permissions**
+   (this lets the `plan` job post PR comments via `actions/github-script`).
+3. Click **Save**.
+
+### Step 3 — Protect the `main` branch (require PR approval before merge)
+1. Go to **Settings → Branches**.
+2. Under **Branch protection rules**, click **Add rule** (or **Add branch
+   ruleset**).
+3. Branch name pattern: `main`.
+4. Enable:
+   - **Require a pull request before merging**
+   - **Require approvals** → set to at least `1`
+   - **Require status checks to pass before merging** → search for and
+     select the `plan` job so a PR can't merge until `tflocal plan` succeeds.
+5. Click **Create** / **Save changes**.
+
+This ensures nobody can push straight to `main` and trigger `apply`
+without going through a reviewed, approved PR first.
+
+### Step 4 — Gate `apply` behind a manual approval (GitHub Environment)
+This is what makes the pipeline require **explicit sign-off before
+provisioning**, separate from the PR review itself.
+1. Go to **Settings → Environments → New environment**.
+2. Name it exactly `gitops-demo` (matches the `environment:` key in the
+   `apply` job of `terraform-gitops.yml`).
+3. Under **Deployment protection rules**, enable **Required reviewers** and
+   add yourself (or your team) as a reviewer.
+4. Click **Save protection rules**.
+
+Now, even after a PR is approved and merged, the `apply` job will pause
+and wait in the Actions tab until a required reviewer clicks **Approve and
+deploy**.
+
+### Step 5 — Open a PR to see the `plan`
+1. Create a branch and edit `dev.tfvars` (e.g. change `bucket_name` to
+   `ls-tf-gitops-006-v2`).
+2. Push the branch and open a PR against `main`.
+3. Watch the **Actions** tab — the `plan` job spins up LocalStack, runs
+   `terraform fmt -check`, `tflocal validate`, and `tflocal plan`.
+4. Within a minute or two, a bot comment appears on the PR showing the full
+   `terraform plan` output — this is the human-review gate GitOps is built
+   around.
+
+### Step 6 — Review and approve the PR
+1. A teammate (or you, from another account) reviews the plan comment and
+   the code diff.
+2. Click **Review changes → Approve** on the PR.
+3. Once the required `plan` status check is green and the approval is in,
+   the **Merge pull request** button becomes active.
+
+### Step 7 — Merge, then approve the deployment
+1. Click **Merge pull request**. This triggers the `apply` job (on `push`
+   to `main`).
+2. Go to the **Actions** tab — the `apply` run will show **Waiting for
+   review** because of the `gitops-demo` environment's required reviewers.
+3. Click into the run → **Review deployments** → select `gitops-demo` →
+   **Approve and deploy**.
+4. The job resumes: fresh LocalStack container starts, `tflocal init` ->
+   `tflocal apply -auto-approve` runs, and `tflocal output` prints the
+   created bucket/table names & ARNs in the log.
+
+### Step 8 — Verify
+- Confirm the `apply` job finished green in the Actions tab.
+- Confirm the logged outputs match what the `plan` comment predicted.
+
+### Recap of the flow
+```
+edit .tf/.tfvars -> open PR -> plan job runs -> plan posted as PR comment
+   -> reviewer approves PR -> merge to main -> apply job starts
+   -> required reviewer approves the environment -> apply runs -> outputs printed
+```
 
 ## Going from tflocal to real AWS
 
