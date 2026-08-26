@@ -1,0 +1,18 @@
+# Terraform
+**/.terraform/*
+.terraform.tfstate.lock.info
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+tfplan
+*.tfplan
+plan.txt
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+*.Identifier
+
+# Keep provider lock files under version control
+!.terraform.lock.hcl

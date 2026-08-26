@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lab 11 — EC2 + S3 Static Website</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 3rem auto; max-width: 40rem; line-height: 1.5; }
+      code { background: #f2f2f2; padding: 0.1rem 0.3rem; border-radius: 4px; }
+      header { border-bottom: 2px solid #6c5ce7; padding-bottom: 0.5rem; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Hello from S3 static hosting 👋</h1>
+    </header>
+    <p>
+      This page is served by an <strong>S3 bucket</strong> configured for static
+      website hosting, all running locally on <strong>LocalStack</strong>.
+    </p>
+    <p>
+      A companion <strong>EC2 instance</strong> (see <code>modules/ec2-instance</code>)
+      runs Apache via <code>user_data</code> and links back to this site.
+    </p>
+    <p>
+      Terraform state for this stack lives in a LocalStack S3 bucket, with a
+      DynamoDB table providing state locking.
+    </p>
+  </body>
+</html>

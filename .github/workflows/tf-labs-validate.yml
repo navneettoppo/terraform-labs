@@ -1,0 +1,68 @@
+name: Terraform Labs Validation
+
+# Validates the Terraform language-feature labs (count, for_each, switch/maps,
+# dynamic blocks & functions). Each lab plans fully offline - no LocalStack or
+# Docker needed - because its provider sets skip_requesting_account_id and every
+# resource is create-only.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "lab07-count-and-conditionals/**"
+      - "lab08-for-each-loops/**"
+      - "lab09-switch-with-maps/**"
+      - "lab10-dynamic-and-functions/**"
+      - ".github/workflows/tf-labs-validate.yml"
+  push:
+    branches: [main]
+    paths:
+      - "lab07-count-and-conditionals/**"
+      - "lab08-for-each-loops/**"
+      - "lab09-switch-with-maps/**"
+      - "lab10-dynamic-and-functions/**"
+      - ".github/workflows/tf-labs-validate.yml"
+  workflow_dispatch: {}
+
+env:
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test
+  AWS_DEFAULT_REGION: us-east-1
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        lab:
+          - lab07-count-and-conditionals
+          - lab08-for-each-loops
+          - lab09-switch-with-maps
+          - lab10-dynamic-and-functions
+
+    defaults:
+      run:
+        working-directory: ${{ matrix.lab }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: Terraform fmt check
+        run: terraform fmt -check -recursive
+
+      - name: Terraform init
+        run: terraform init -input=false
+
+      - name: Terraform validate
+        run: terraform validate
+
+      - name: Terraform plan
+        run: terraform plan -input=false -var-file=dev.tfvars -no-color
